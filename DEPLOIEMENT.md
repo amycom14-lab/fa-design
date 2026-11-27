@@ -27,7 +27,7 @@ Le serveur détecte automatiquement les variables `UPSTASH_REDIS_REST_URL` et
 1. Créer un compte gratuit sur https://upstash.com
 2. Créer une base **Redis** → ouvrir l’onglet **REST API**
 3. Copier `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN`
-4. Déployer sur Render avec `fa-design/render.yaml` (voir étape 3)
+4. Déployer sur Render avec le fichier `render.yaml` à la racine du dépôt (voir étape 3)
 5. Dans Render → **Environment**, renseigner :
    - `FA_ADMIN_PASSWORD` : un mot de passe solide de votre choix
    - `UPSTASH_REDIS_REST_URL` : l’URL copiée
@@ -35,7 +35,7 @@ Le serveur détecte automatiquement les variables `UPSTASH_REDIS_REST_URL` et
 
 ### Option B — Render avec disque persistant (payant)
 
-Sans Redis, le serveur écrit dans `fa-design/data.json`. Il faut alors ajouter un
+Sans Redis, le serveur écrit dans `data.json`. Il faut alors ajouter un
 **Persistent Disk** sur Render :
 
 - Mount Path : `/data`
@@ -43,9 +43,9 @@ Sans Redis, le serveur écrit dans `fa-design/data.json`. Il faut alors ajouter 
 
 ## 3. Déployer avec le blueprint Render
 
-Le fichier `fa-design/render.yaml` est fourni :
+Le fichier `render.yaml` est à la racine du dépôt `amycom14-lab/fa-design` :
 
-- **Root Directory** : `fa-design`
+- **Root Directory** : *(laissé vide — racine du dépôt)*
 - **Build Command** : *(vide)*
 - **Start Command** : `node server.js`
 - **Health Check Path** : `/api/health`

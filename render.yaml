@@ -2,7 +2,6 @@ services:
   - type: web
     name: fa-design
     runtime: node
-    rootDir: fa-design
     plan: free
     buildCommand: ""
     startCommand: node server.js
