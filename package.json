@@ -1,0 +1,11 @@
+{
+  "name": "fa-design",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Site vitrine F&A Design avec portfolio administrable et statistiques de visite anonymes",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/run-tests.mjs"
+  }
+}

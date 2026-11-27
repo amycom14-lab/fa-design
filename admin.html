@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Espace admin — F&amp;A Design</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body class="admin-body">
+    <!-- Login -->
+    <div class="login-screen" id="login-screen">
+      <div class="login-card">
+        <a class="brand" href="index.html" aria-label="Retour au site F&A Design">
+          <span class="brand-mark">F&amp;A</span>
+          <span class="brand-meta"><span class="brand-name">Design</span><span class="brand-tag">Studio créatif</span></span>
+        </a>
+        <div class="login-divider"></div>
+        <p class="eyebrow">Espace admin</p>
+        <h1>Administration du portfolio</h1>
+        <p class="muted">Connectez-vous pour publier, modifier ou retirer des projets du site.</p>
+        <form id="login-form" class="login-form">
+          <label>
+            <span>Mot de passe</span>
+            <input type="password" id="login-password" autocomplete="current-password" placeholder="Votre mot de passe" required />
+          </label>
+          <p class="login-error" id="login-error" role="alert" aria-live="polite"></p>
+          <button type="submit" class="btn btn-primary btn-full">Accéder à l’espace admin</button>
+        </form>
+        <p class="login-hint">Mot de passe initial : <code>fadesign2026</code> — changez-le dans « Paramètres ».</p>
+        <a class="back-link" href="index.html">← Retour au site</a>
+      </div>
+    </div>
+
+    <!-- Admin app -->
+    <div class="admin-app" id="admin-app" hidden>
+      <aside class="admin-sidebar">
+        <a class="brand admin-brand" href="index.html">
+          <span class="brand-mark">F&amp;A</span>
+          <span class="brand-meta"><span class="brand-name">Design</span><span class="brand-tag">Administration</span></span>
+        </a>
+
+        <nav class="admin-nav" aria-label="Menu administration">
+          <button type="button" class="admin-nav-item active" data-view="dashboard"><span class="nav-ico">◈</span> Tableau de bord</button>
+          <button type="button" class="admin-nav-item" data-view="projects"><span class="nav-ico">▦</span> Projets</button>
+          <button type="button" class="admin-nav-item" data-view="stats"><span class="nav-ico">◔</span> Statistiques</button>
+          <button type="button" class="admin-nav-item" data-view="editor"><span class="nav-ico">✦</span> Nouveau projet</button>
+          <button type="button" class="admin-nav-item" data-view="settings"><span class="nav-ico">⚙</span> Paramètres</button>
+        </nav>
+
+        <div class="admin-sidebar-bottom">
+          <a class="view-site" href="index.html" target="_blank" rel="noopener">Voir le site ↗</a>
+          <button type="button" class="logout" id="logout">Déconnexion</button>
+        </div>
+      </aside>
+
+      <main class="admin-main">
+        <header class="admin-topbar">
+          <div>
+            <p class="eyebrow">F&amp;A Design · Administration</p>
+            <h2 id="view-title">Tableau de bord</h2>
+          </div>
+          <div class="admin-topbar-actions">
+            <span class="save-status" id="save-status" aria-live="polite"></span>
+            <button type="button" class="btn btn-primary" id="top-new">Nouveau projet</button>
+          </div>
+        </header>
+
+        <div class="admin-content">
+          <!-- Dashboard -->
+          <section class="admin-view active" id="view-dashboard">
+            <div class="stat-grid">
+              <div class="stat-card"><span>Projets au total</span><strong id="stat-total">0</strong><small>Dans le portfolio</small></div>
+              <div class="stat-card stat-published"><span>Publiés</span><strong id="stat-published">0</strong><small>Visibles sur le site</small></div>
+              <div class="stat-card stat-draft"><span>Brouillons</span><strong id="stat-draft">0</strong><small>En attente de publication</small></div>
+            </div>
+
+            <div class="admin-panel">
+              <div class="panel-head">
+                <div><h3>Projets récents</h3><p class="muted">Un aperçu de vos dernières publications.</p></div>
+                <button type="button" class="link-btn" data-goto="projects">Voir tous les projets →</button>
+              </div>
+              <div class="recent-list" id="recent-list"></div>
+            </div>
+
+            <div class="admin-panel info-panel">
+              <h3>Comment ça marche ?</h3>
+              <ol>
+                <li>Cliquez sur <strong>Nouveau projet</strong> pour ajouter une création.</li>
+                <li>Renseignez le titre, la catégorie, la description et ajoutez une image.</li>
+                <li>Cochez <strong>Publié</strong>, puis enregistrez : la carte apparaît sur le site.</li>
+              </ol>
+              <p class="muted note">Les données sont enregistrées dans ce navigateur (localStorage). Pour un site accessible à tous avec publications partagées entre appareils, il faudra brancher un serveur/base de données.</p>
+            </div>
+          </section>
+
+          <!-- Statistics -->
+          <section class="admin-view" id="view-stats">
+            <div class="stats-toolbar">
+              <div>
+                <h3>Flux de visite</h3>
+                <p class="muted">Suivi anonyme des visites du site. Données partagées entre tous les appareils lorsque le site est hébergé.</p>
+              </div>
+              <div class="stats-actions">
+                <span class="mode-badge" id="stats-mode"></span>
+                <button type="button" class="btn btn-ghost" id="refresh-stats">Actualiser</button>
+              </div>
+            </div>
+
+            <div class="stat-grid stats-grid-4">
+              <div class="stat-card"><span>Visiteurs uniques</span><strong id="stat-visitors">0</strong><small>Navigateurs distincts</small></div>
+              <div class="stat-card stat-published"><span>Vues totales</span><strong id="stat-views">0</strong><small>Depuis le lancement</small></div>
+              <div class="stat-card"><span>Aujourd’hui</span><strong id="stat-today">0</strong><small>Vues du jour</small></div>
+              <div class="stat-card stat-draft"><span>7 derniers jours</span><strong id="stat-week">0</strong><small>Vues cumulées</small></div>
+            </div>
+
+            <div class="admin-panel">
+              <div class="panel-head"><div><h3>Fréquentation sur 7 jours</h3><p class="muted">Nombre de vues par jour.</p></div></div>
+              <div class="visits-chart" id="visits-chart"></div>
+            </div>
+
+            <div class="two-panels">
+              <div class="admin-panel">
+                <h3>Pages les plus vues</h3>
+                <div class="rank-list" id="top-pages"></div>
+              </div>
+              <div class="admin-panel">
+                <h3>Provenances des visiteurs</h3>
+                <div class="rank-list" id="top-referrers"></div>
+              </div>
+            </div>
+
+            <div class="admin-panel">
+              <h3>Dernières visites</h3>
+              <div class="recent-list" id="latest-visits"></div>
+            </div>
+
+            <p class="muted note-stats">Le suivi est anonyme : aucun nom, email ou adresse IP n’est conservé. Chaque navigateur est identifié par un identifiant aléatoire local.</p>
+          </section>
+
+          <!-- Projects -->
+          <section class="admin-view" id="view-projects">
+            <div class="projects-toolbar">
+              <div class="filter-group" role="group" aria-label="Filtrer les projets">
+                <button type="button" class="filter-btn active" data-filter="all">Tous</button>
+                <button type="button" class="filter-btn" data-filter="published">Publiés</button>
+                <button type="button" class="filter-btn" data-filter="draft">Brouillons</button>
+              </div>
+              <button type="button" class="btn btn-primary" id="projects-new">+ Ajouter un projet</button>
+            </div>
+            <div class="projects-grid" id="projects-grid"></div>
+          </section>
+
+          <!-- Editor -->
+          <section class="admin-view" id="view-editor">
+            <form class="editor-form" id="editor-form">
+              <input type="hidden" id="project-id" />
+              <div class="form-two">
+                <label>
+                  <span>Titre du projet *</span>
+                  <input type="text" id="field-title" placeholder="Ex. : Identité visuelle — Maison Kossa" required />
+                </label>
+                <label>
+                  <span>Catégorie *</span>
+                  <input type="text" id="field-category" list="category-list" placeholder="Ex. : Identité visuelle" required />
+                  <datalist id="category-list">
+                    <option value="Identité visuelle"></option>
+                    <option value="Design web"></option>
+                    <option value="Print & affiche"></option>
+                    <option value="Réseaux sociaux"></option>
+                    <option value="Branding"></option>
+                    <option value="Projet personnalisé"></option>
+                  </datalist>
+                </label>
+              </div>
+
+              <label>
+                <span>Description</span>
+                <textarea id="field-description" rows="5" placeholder="Présentez le projet, l’objectif, les livrables et le résultat."></textarea>
+              </label>
+
+              <div class="form-two">
+                <label>
+                  <span>Image du projet</span>
+                  <input type="file" id="field-image-file" accept="image/png,image/jpeg,image/webp" />
+                  <small class="field-help">JPG, PNG ou WebP. L’image est redimensionnée automatiquement.</small>
+                </label>
+                <label>
+                  <span>Ou chemin / URL de l’image</span>
+                  <input type="text" id="field-image" placeholder="images/projet-1.jpg ou https://..." />
+                  <small class="field-help">Laissez vide si vous téléversez un fichier ci-contre.</small>
+                </label>
+              </div>
+
+              <div class="image-preview-wrap">
+                <div class="image-preview" id="image-preview"><span>Aperçu de l’image</span></div>
+                <button type="button" class="link-btn" id="remove-image">Retirer l’image</button>
+              </div>
+
+              <div class="form-two">
+                <label>
+                  <span>Icône du placeholder</span>
+                  <select id="field-icon">
+                    <option value="✦">✦ Étoile</option>
+                    <option value="◈">◈ Losange</option>
+                    <option value="❖">❖ Symbole</option>
+                    <option value="✧">✧ Éclat</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Ambiance du placeholder</span>
+                  <select id="field-tone">
+                    <option value="media-alt-0">Or / beige</option>
+                    <option value="media-alt-1">Bleu ardoise</option>
+                    <option value="media-alt-2">Terracotta</option>
+                    <option value="media-alt-3">Vert sauge</option>
+                    <option value="media-alt-4">Violet doux</option>
+                    <option value="media-alt-5">Champagne</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="checkbox-line">
+                <input type="checkbox" id="field-published" checked />
+                <span><strong>Publier immédiatement</strong><br /><small class="field-help">Décochez pour garder le projet en brouillon (invisible sur le site).</small></span>
+              </label>
+
+              <div class="editor-actions">
+                <button type="submit" class="btn btn-primary">Enregistrer le projet</button>
+                <button type="button" class="btn btn-ghost" id="editor-cancel">Annuler</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Settings -->
+          <section class="admin-view" id="view-settings">
+            <div class="admin-panel">
+              <h3>Mot de passe de l’espace admin</h3>
+              <p class="muted">Changez le mot de passe initial pour sécuriser l’accès sur cet appareil.</p>
+              <form class="settings-form" id="password-form">
+                <div class="form-two">
+                  <label><span>Mot de passe actuel</span><input type="password" id="pass-current" required /></label>
+                  <label><span>Nouveau mot de passe</span><input type="password" id="pass-new" minlength="4" required /></label>
+                </div>
+                <button type="submit" class="btn btn-primary">Mettre à jour</button>
+                <p class="form-note" id="pass-note" aria-live="polite"></p>
+              </form>
+            </div>
+
+            <div class="admin-panel">
+              <h3>Sauvegarde &amp; restauration</h3>
+              <p class="muted">Exportez vos projets en JSON, réimportez-les ou réinitialisez le portfolio aux exemples d’origine.</p>
+              <div class="settings-actions">
+                <button type="button" class="btn btn-ghost" id="export-projects">Exporter les projets</button>
+                <label class="btn btn-ghost file-btn">Importer un JSON<input type="file" id="import-projects" accept="application/json,.json" hidden /></label>
+                <button type="button" class="btn btn-ghost danger" id="reset-projects">Réinitialiser</button>
+              </div>
+              <p class="form-note" id="settings-note" aria-live="polite"></p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script src="portfolio-store.js"></script>
+    <script src="admin.js"></script>
+  </body>
+</html>
