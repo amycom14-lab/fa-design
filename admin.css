@@ -190,10 +190,6 @@
 .recent-item .recent-info { flex: 1; min-width: 0; }
 .recent-info strong { display: block; font-size: 0.95rem; }
 .recent-info small { color: var(--muted); }
-.info-panel ol { margin: 0.6rem 0 0.8rem; padding-left: 1.2rem; color: var(--muted); }
-.info-panel li { margin-bottom: 0.3rem; }
-.info-panel .note { font-size: 0.85rem; margin: 0; padding-top: 0.8rem; border-top: 1px solid rgba(184,146,90,0.16); }
-
 /* Statistics */
 .stats-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
 .stats-toolbar h3 { font-size: 1.6rem; margin-bottom: 0.1rem; }
