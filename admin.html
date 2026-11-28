@@ -25,7 +25,7 @@
         <div class="login-divider"></div>
         <p class="eyebrow">Espace admin</p>
         <h1>Administration du portfolio</h1>
-        <p class="muted">Connectez-vous pour publier, modifier ou retirer des projets du site.</p>
+        <p class="muted">Connectez-vous pour publier des projets et gérer les liens de vos réseaux sociaux.</p>
         <form id="login-form" class="login-form">
           <label>
             <span>Mot de passe</span>
@@ -34,7 +34,7 @@
           <p class="login-error" id="login-error" role="alert" aria-live="polite"></p>
           <button type="submit" class="btn btn-primary btn-full">Accéder à l’espace admin</button>
         </form>
-        <p class="login-hint">Mot de passe initial : <code>fadesign2026</code> — changez-le dans « Paramètres ».</p>
+        <p class="login-hint">Mot de passe défini lors de l’installation — changez-le dans « Paramètres ».</p>
         <a class="back-link" href="index.html">← Retour au site</a>
       </div>
     </div>
@@ -50,6 +50,7 @@
         <nav class="admin-nav" aria-label="Menu administration">
           <button type="button" class="admin-nav-item active" data-view="dashboard"><span class="nav-ico">◈</span> Tableau de bord</button>
           <button type="button" class="admin-nav-item" data-view="projects"><span class="nav-ico">▦</span> Projets</button>
+          <button type="button" class="admin-nav-item" data-view="socials"><span class="nav-ico">↗</span> Réseaux sociaux</button>
           <button type="button" class="admin-nav-item" data-view="stats"><span class="nav-ico">◔</span> Statistiques</button>
           <button type="button" class="admin-nav-item" data-view="editor"><span class="nav-ico">✦</span> Nouveau projet</button>
           <button type="button" class="admin-nav-item" data-view="settings"><span class="nav-ico">⚙</span> Paramètres</button>
@@ -88,6 +89,58 @@
                 <button type="button" class="link-btn" data-goto="projects">Voir tous les projets →</button>
               </div>
               <div class="recent-list" id="recent-list"></div>
+            </div>
+          </section>
+
+          <!-- Social links -->
+          <section class="admin-view" id="view-socials">
+            <div class="admin-panel">
+              <h3>Ajouter un réseau social</h3>
+              <p class="muted">Indiquez le nom du réseau et son lien. Vous pourrez en ajouter d’autres à tout moment.</p>
+              <form class="social-form" id="social-form">
+                <input type="hidden" id="social-id" />
+                <div class="form-two">
+                  <label>
+                    <span>Nom du réseau *</span>
+                    <input type="text" id="social-name" list="social-names" placeholder="Ex. : Snapchat" required />
+                    <datalist id="social-names">
+                      <option value="Snapchat"></option>
+                      <option value="Instagram"></option>
+                      <option value="TikTok"></option>
+                      <option value="Facebook"></option>
+                      <option value="WhatsApp"></option>
+                      <option value="YouTube"></option>
+                      <option value="LinkedIn"></option>
+                      <option value="X (Twitter)"></option>
+                      <option value="Pinterest"></option>
+                      <option value="Behance"></option>
+                    </datalist>
+                    <small class="field-help">Vous pouvez aussi saisir un autre nom.</small>
+                  </label>
+                  <label>
+                    <span>Lien du profil *</span>
+                    <input type="text" id="social-url" placeholder="https://... ou snapchat.com/..." required />
+                    <small class="field-help">Le https:// est ajouté automatiquement si vous l’oubliez.</small>
+                  </label>
+                </div>
+                <label class="checkbox-line">
+                  <input type="checkbox" id="social-published" checked />
+                  <span><strong>Afficher sur le site</strong><br /><small class="field-help">Décochez pour masquer ce lien sans le supprimer.</small></span>
+                </label>
+                <p class="form-note" id="social-error" role="alert" aria-live="polite"></p>
+                <div class="editor-actions">
+                  <button type="submit" class="btn btn-primary" id="social-submit">Enregistrer le lien</button>
+                  <button type="button" class="btn btn-ghost" id="social-cancel" hidden>Annuler</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="admin-panel">
+              <div class="panel-head">
+                <div><h3>Liens enregistrés</h3><p class="muted">Ils apparaissent dans « Contact » et dans le pied de page du site.</p></div>
+                <span class="mode-badge" id="social-count">0 lien</span>
+              </div>
+              <div class="socials-list" id="socials-list"></div>
             </div>
           </section>
 

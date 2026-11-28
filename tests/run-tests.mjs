@@ -128,6 +128,7 @@ try {
     const expected = {
       dashboard: 'Tableau de bord',
       projects: 'Projets',
+      socials: 'Réseaux sociaux',
       stats: 'Statistiques de visite',
       editor: 'Éditeur de projet',
       settings: 'Paramètres'
@@ -200,6 +201,74 @@ try {
     page.once('dialog', (d) => d.accept());
     await page.locator('.admin-project-card', { hasText: 'Test E2E — Modifié' }).getByRole('button', { name: 'Supprimer' }).click();
     await page.waitForFunction(() => document.querySelectorAll('.admin-project-card').length === 6);
+  });
+
+  await check('Ajout d’un lien social depuis l’admin et publication sur le site', async () => {
+    await page.locator('.admin-nav-item[data-view="socials"]').click();
+    await page.locator('#social-name').fill('Snapchat');
+    await page.locator('#social-url').fill('snapchat.com/add/fadesign');
+    await page.locator('#social-form button[type="submit"]').click();
+    await page.waitForFunction(() => document.getElementById('save-status').textContent.includes('Liens mis à jour en ligne'));
+    assert.equal(await page.locator('.social-item').count(), 1);
+
+    const visitor = await context.newPage();
+    await visitor.goto(BASE, { waitUntil: 'networkidle' });
+    await visitor.waitForFunction(() => document.querySelectorAll('#social-links a').length === 1);
+    assert.equal(await visitor.locator('#social-links a').textContent(), 'Snapchat');
+    assert.equal(await visitor.locator('#social-links a').getAttribute('href'), 'https://snapchat.com/add/fadesign');
+    assert.equal(await visitor.locator('.footer-socials a').count(), 1);
+    await visitor.close();
+  });
+
+  await check('Un lien social invalide est refusé', async () => {
+    await page.locator('#social-name').fill('Interdit');
+    await page.locator('#social-url').fill('javascript:alert(1)');
+    await page.locator('#social-form button[type="submit"]').click();
+    await page.waitForFunction(() => document.getElementById('social-error').textContent.includes('invalide'));
+    assert.equal(await page.locator('.social-item').count(), 1);
+  });
+
+  await check('Modification d’un lien social', async () => {
+    await page.locator('.social-item').getByRole('button', { name: 'Modifier' }).click();
+    await page.locator('#social-name').fill('Snapchat F&A');
+    await page.locator('#social-url').fill('https://www.snapchat.com/');
+    await page.locator('#social-form button[type="submit"]').click();
+    await page.waitForFunction(() => document.getElementById('save-status').textContent.includes('Liens mis à jour en ligne'));
+
+    const visitor = await context.newPage();
+    await visitor.goto(BASE, { waitUntil: 'networkidle' });
+    await visitor.waitForFunction(() => document.querySelectorAll('#social-links a').length === 1);
+    assert.equal(await visitor.locator('#social-links a').textContent(), 'Snapchat F&A');
+    assert.equal(await visitor.locator('#social-links a').getAttribute('href'), 'https://www.snapchat.com/');
+    await visitor.close();
+  });
+
+  await check('Masquer puis réafficher un lien social', async () => {
+    await page.locator('.social-item').getByRole('button', { name: 'Masquer' }).click();
+    await page.waitForFunction(() => document.getElementById('save-status').textContent.includes('Lien masqué'));
+    const publicList = await (await fetch(`${BASE}/api/socials`)).json();
+    assert.equal(publicList.length, 0, 'un lien masqué ne doit pas être public');
+
+    const visitor = await context.newPage();
+    await visitor.goto(BASE, { waitUntil: 'networkidle' });
+    assert.equal(await visitor.locator('#social-links a').count(), 0);
+    assert.ok(await visitor.locator('#social-links').evaluate((el) => el.hidden));
+    await visitor.close();
+
+    await page.locator('.social-item').getByRole('button', { name: 'Afficher' }).click();
+    await page.waitForFunction(() => document.getElementById('save-status').textContent.includes('Lien affiché'));
+  });
+
+  await check('Suppression d’un lien social', async () => {
+    page.once('dialog', (d) => d.accept());
+    await page.locator('.social-item').getByRole('button', { name: 'Supprimer' }).click();
+    await page.waitForFunction(() => document.getElementById('save-status').textContent.includes('Lien supprimé'));
+    assert.equal(await page.locator('.social-item').count(), 0);
+
+    const visitor = await context.newPage();
+    await visitor.goto(BASE, { waitUntil: 'networkidle' });
+    assert.equal(await visitor.locator('#social-links a').count(), 0);
+    await visitor.close();
   });
 
   await check('Changement du mot de passe admin', async () => {

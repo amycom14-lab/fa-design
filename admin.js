@@ -16,12 +16,14 @@
   var viewNames = {
     dashboard: 'Tableau de bord',
     projects: 'Projets',
+    socials: 'Réseaux sociaux',
     stats: 'Statistiques de visite',
     editor: 'Éditeur de projet',
     settings: 'Paramètres'
   };
 
   var projects = store.loadProjects();
+  var socials = store.loadSocials();
   var currentFilter = 'all';
   var editingId = null;
   var pendingImage = '';
@@ -64,6 +66,7 @@
   document.getElementById('logout').addEventListener('click', function () {
     store.setLoggedIn(false);
     projects = store.loadProjects();
+    socials = store.loadSocials();
     showLogin();
   });
 
@@ -81,6 +84,7 @@
     viewTitle.textContent = viewNames[view] || '';
     if (view === 'stats') loadStats();
     if (view === 'editor' && !editingId) resetEditor();
+    if (view === 'socials') resetSocialForm();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -110,9 +114,11 @@
   /* ---------- Rendering ---------- */
   function renderAll() {
     projects = store.loadProjects();
+    socials = store.loadSocials();
     renderStats();
     renderRecent();
     renderProjects();
+    renderSocialLinks();
   }
 
   function setStatus(message) {
@@ -371,6 +377,112 @@
         ? (entry.published ? 'Projet publié en ligne.' : 'Brouillon enregistré en ligne.')
         : (entry.published ? 'Projet publié sur le site.' : 'Brouillon enregistré.'));
     });
+  });
+
+  /* ---------- Social links ---------- */
+  var socialForm = document.getElementById('social-form');
+  var socialId = document.getElementById('social-id');
+  var socialName = document.getElementById('social-name');
+  var socialUrl = document.getElementById('social-url');
+  var socialPublished = document.getElementById('social-published');
+  var socialError = document.getElementById('social-error');
+  var socialSubmit = document.getElementById('social-submit');
+  var socialCancel = document.getElementById('social-cancel');
+
+  function resetSocialForm() {
+    socialForm.reset();
+    socialId.value = '';
+    socialPublished.checked = true;
+    socialError.textContent = '';
+    socialSubmit.textContent = 'Enregistrer le lien';
+    socialCancel.hidden = true;
+  }
+
+  function renderSocialLinks() {
+    var list = document.getElementById('socials-list');
+    document.getElementById('social-count').textContent = socials.length + (socials.length > 1 ? ' liens' : ' lien');
+    if (!socials.length) {
+      list.innerHTML = '<p class="muted">Aucun lien pour le moment. Ajoutez votre premier réseau social.</p>';
+      return;
+    }
+    list.innerHTML = socials.map(function (s) {
+      return '<div class="social-item">' +
+        '<div class="social-info"><strong>' + esc(s.name) + '</strong><small><a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.url) + '</a></small></div>' +
+        '<span class="badge ' + (s.published ? 'published' : 'draft') + '">' + (s.published ? 'Visible' : 'Masqué') + '</span>' +
+        '<div class="social-actions">' +
+        '<button type="button" class="mini-btn" data-action="toggle" data-id="' + esc(s.id) + '">' + (s.published ? 'Masquer' : 'Afficher') + '</button>' +
+        '<button type="button" class="mini-btn" data-action="edit" data-id="' + esc(s.id) + '">Modifier</button>' +
+        '<button type="button" class="mini-btn danger" data-action="delete" data-id="' + esc(s.id) + '">Supprimer</button>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  function persistSocials(list, message) {
+    if (!store.saveSocials(list)) {
+      setStatus('Erreur : espace de stockage plein.');
+      return;
+    }
+    socials = list;
+    renderSocialLinks();
+    setStatus(store.API_MODE ? 'Enregistrement sur le serveur…' : (message || 'Modifications enregistrées.'));
+    store.flush().then(function (result) {
+      if (!result.ok) return setStatus('Erreur serveur : ' + result.error);
+      setStatus(message || (result.mode === 'api' ? 'Liens mis à jour en ligne.' : 'Modifications enregistrées.'));
+    });
+  }
+
+  socialForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    socialError.textContent = '';
+    var entry = store.normalizeSocial({
+      id: socialId.value || store.createId(),
+      name: socialName.value,
+      url: socialUrl.value,
+      published: socialPublished.checked
+    });
+    if (!entry.url) {
+      socialError.textContent = 'Lien invalide. Utilisez une adresse comme https://snapchat.com/...';
+      return;
+    }
+    var next = socials.slice();
+    var index = next.findIndex(function (s) { return s.id === entry.id; });
+    if (index >= 0) next[index] = entry;
+    else next.push(entry);
+    resetSocialForm();
+    persistSocials(next);
+  });
+
+  socialCancel.addEventListener('click', resetSocialForm);
+
+  document.getElementById('socials-list').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    var id = btn.getAttribute('data-id');
+    var index = socials.findIndex(function (s) { return s.id === id; });
+    if (index < 0) return;
+    var action = btn.getAttribute('data-action');
+
+    if (action === 'edit') {
+      var s = socials[index];
+      socialId.value = s.id;
+      socialName.value = s.name;
+      socialUrl.value = s.url;
+      socialPublished.checked = s.published !== false;
+      socialError.textContent = '';
+      socialSubmit.textContent = 'Mettre à jour le lien';
+      socialCancel.hidden = false;
+      socialName.focus();
+    } else if (action === 'toggle') {
+      var next = socials.slice();
+      next[index] = Object.assign({}, next[index], { published: !next[index].published });
+      persistSocials(next, next[index].published ? 'Lien affiché sur le site.' : 'Lien masqué du site.');
+    } else if (action === 'delete') {
+      var name = socials[index].name;
+      if (!window.confirm('Supprimer le lien « ' + name + ' » ?')) return;
+      var remaining = socials.slice();
+      remaining.splice(index, 1);
+      persistSocials(remaining, 'Lien supprimé.');
+    }
   });
 
   /* ---------- Settings ---------- */

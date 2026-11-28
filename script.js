@@ -109,10 +109,32 @@ function renderPortfolio() {
   }
 }
 
-if (window.FAPortfolio && window.FAPortfolio.init) {
-  window.FAPortfolio.init().then(renderPortfolio);
-} else {
+// Social links published from the admin panel
+function renderSocials() {
+  if (!window.FAPortfolio) return;
+  const store = window.FAPortfolio;
+  const esc = store.escapeHtml;
+  const links = store.loadSocials().filter((s) => s.published !== false && s.url);
+
+  document.querySelectorAll('[data-social-links]').forEach((container) => {
+    container.innerHTML = links
+      .map((s) =>
+        `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.name)} (nouvel onglet)">${esc(s.name)}</a>`
+      )
+      .join('');
+    container.hidden = links.length === 0;
+  });
+}
+
+function renderSiteData() {
   renderPortfolio();
+  renderSocials();
+}
+
+if (window.FAPortfolio && window.FAPortfolio.init) {
+  window.FAPortfolio.init().then(renderSiteData);
+} else {
+  renderSiteData();
 }
 
 // Footer year

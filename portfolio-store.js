@@ -3,6 +3,7 @@
   'use strict';
 
   var STORAGE_KEY = 'fa_design_portfolio_v1';
+  var SOCIALS_KEY = 'fa_design_socials_v1';
   var PASS_KEY = 'fa_design_admin_pass_v1';
   var SESSION_KEY = 'fa_design_admin_session';
   var TOKEN_KEY = 'fa_design_admin_token';
@@ -18,9 +19,32 @@
     { id: 'projet-6', title: 'Nom du projet', category: 'Projet personnalisé', description: 'Utilisez cet espace pour tout autre projet : présentation, packaging, carte, événement, etc.', image: 'images/projet-6.jpg', icon: '◈', tone: 'media-alt-5', published: true, createdAt: '' }
   ];
 
+  var DEFAULT_SOCIALS = [];
   var pendingSync = null;
+  var pendingSocialsSync = null;
 
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
+
+  function safeSocialUrl(value) {
+    var raw = String(value || '').trim();
+    if (!raw) return '';
+    var candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : 'https://' + raw;
+    try {
+      var parsed = new URL(candidate);
+      return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? parsed.toString().slice(0, 2000) : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function normalizeSocial(social) {
+    return {
+      id: String(social.id || createId()),
+      name: String(social.name || 'Réseau social').trim().slice(0, 60) || 'Réseau social',
+      url: safeSocialUrl(social.url),
+      published: social.published !== false
+    };
+  }
 
   function normalize(project) {
     return {
@@ -52,18 +76,41 @@
     try { global.localStorage.setItem(STORAGE_KEY, JSON.stringify(list.map(normalize))); } catch (e) {}
   }
 
+  function loadSocials() {
+    try {
+      var raw = global.localStorage.getItem(SOCIALS_KEY);
+      if (!raw) return clone(DEFAULT_SOCIALS);
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return clone(DEFAULT_SOCIALS);
+      return parsed.map(normalizeSocial);
+    } catch (e) {
+      return clone(DEFAULT_SOCIALS);
+    }
+  }
+
+  function cacheSocials(list) {
+    try { global.localStorage.setItem(SOCIALS_KEY, JSON.stringify(list.map(normalizeSocial))); } catch (e) {}
+  }
+
+  function fetchList(route) {
+    return global.fetch(route, { headers: authHeaders() })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+
   function init() {
     if (!API_MODE || !global.fetch) return Promise.resolve(loadProjects());
-    return global.fetch('/api/projects', { headers: authHeaders() })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (list) {
-        if (Array.isArray(list)) {
-          cacheProjects(list);
-          return list.map(normalize);
-        }
-        return loadProjects();
-      })
-      .catch(function () { return loadProjects(); });
+    return Promise.all([fetchList('/api/projects'), fetchList('/api/socials')]).then(function (lists) {
+      var projects;
+      if (Array.isArray(lists[0])) {
+        projects = lists[0].map(normalize);
+        cacheProjects(projects);
+      } else {
+        projects = loadProjects();
+      }
+      if (Array.isArray(lists[1])) cacheSocials(lists[1]);
+      return projects;
+    });
   }
 
   function saveProjects(projects) {
@@ -73,20 +120,40 @@
     return true;
   }
 
+  function saveSocials(socials) {
+    var list = socials.map(normalizeSocial);
+    cacheSocials(list);
+    pendingSocialsSync = list;
+    return true;
+  }
+
   function flush() {
     if (!API_MODE || !global.fetch) return Promise.resolve({ ok: true, mode: 'local' });
-    if (!pendingSync || !getToken()) return Promise.resolve({ ok: true, skipped: true });
-    var list = pendingSync;
+    if (!getToken()) return Promise.resolve({ ok: true, skipped: true });
+    var projects = pendingSync;
+    var socials = pendingSocialsSync;
     pendingSync = null;
-    return global.fetch('/api/projects', {
-      method: 'PUT',
-      headers: authHeaders(),
-      body: JSON.stringify({ projects: list })
-    }).then(function (r) {
-      if (!r.ok) throw new Error('Enregistrement serveur refusé.');
+    pendingSocialsSync = null;
+    if (!projects && !socials) return Promise.resolve({ ok: true, skipped: true });
+
+    var jobs = [];
+    function push(route, key, list) {
+      jobs.push(global.fetch(route, {
+        method: 'PUT',
+        headers: authHeaders(),
+        body: JSON.stringify((function () { var body = {}; body[key] = list; return body; })())
+      }).then(function (r) {
+        if (!r.ok) throw new Error('Enregistrement serveur refusé.');
+      }));
+    }
+    if (projects) push('/api/projects', 'projects', projects);
+    if (socials) push('/api/socials', 'socials', socials);
+
+    return Promise.all(jobs).then(function () {
       return { ok: true, mode: 'api' };
     }).catch(function (e) {
-      pendingSync = list;
+      if (projects) pendingSync = projects;
+      if (socials) pendingSocialsSync = socials;
       return { ok: false, error: e.message };
     });
   }
@@ -185,10 +252,14 @@
     STORAGE_KEY: STORAGE_KEY,
     API_MODE: API_MODE,
     DEFAULT_PROJECTS: DEFAULT_PROJECTS,
+    DEFAULT_SOCIALS: DEFAULT_SOCIALS,
     DEFAULT_PASS: DEFAULT_PASS,
     init: init,
     loadProjects: loadProjects,
     saveProjects: saveProjects,
+    loadSocials: loadSocials,
+    saveSocials: saveSocials,
+    normalizeSocial: normalizeSocial,
     flush: flush,
     resetProjects: resetProjects,
     createId: createId,

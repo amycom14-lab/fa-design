@@ -765,6 +765,15 @@ em {
 .footer-links { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
 .footer-links a, .footer-links.plain li { color: rgba(255,255,255,0.7); font-size: 0.93rem; }
 .footer-links a:hover { color: #fff; }
+.footer-socials { display: flex; flex-wrap: wrap; gap: 0.6rem; padding-bottom: 1.2rem; }
+.footer-socials a {
+  padding: 0.4rem 0.85rem;
+  border: 1px solid rgba(215,183,122,0.3);
+  border-radius: 999px;
+  color: rgba(255,255,255,0.82);
+  font-size: 0.85rem;
+}
+.footer-socials a:hover { color: #fff; border-color: rgba(215,183,122,0.65); }
 .footer-bottom {
   border-top: 1px solid rgba(255,255,255,0.12);
   padding-top: 1.1rem;

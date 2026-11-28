@@ -25,6 +25,8 @@ const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const REDIS_KEY = 'fa-design:data:v1';
 const REDIS_MODE = Boolean(REDIS_URL && REDIS_TOKEN);
 
+const DEFAULT_SOCIALS = [];
+
 const DEFAULT_PROJECTS = [
   { id: 'projet-1', title: 'Nom du projet', category: 'Identité visuelle', description: 'Décrivez ici le projet : objectif, style, livrables et résultat obtenu pour le client.', image: 'images/projet-1.jpg', icon: '✦', tone: 'media-alt-0', published: true, createdAt: '' },
   { id: 'projet-2', title: 'Nom du projet', category: 'Design web', description: 'Présentez le site ou l’interface réalisée, son ambiance visuelle et l’expérience proposée.', image: 'images/projet-2.jpg', icon: '◈', tone: 'media-alt-1', published: true, createdAt: '' },
@@ -35,7 +37,12 @@ const DEFAULT_PROJECTS = [
 ];
 
 function freshData() {
-  return { projects: JSON.parse(JSON.stringify(DEFAULT_PROJECTS)), adminHash: null, events: [] };
+  return {
+    projects: JSON.parse(JSON.stringify(DEFAULT_PROJECTS)),
+    socials: [],
+    adminHash: null,
+    events: []
+  };
 }
 
 function normalizeData(parsed) {
@@ -43,6 +50,7 @@ function normalizeData(parsed) {
   if (!parsed || typeof parsed !== 'object') return base;
   return {
     projects: Array.isArray(parsed.projects) ? parsed.projects : base.projects,
+    socials: Array.isArray(parsed.socials) ? parsed.socials.map(normalizeSocial) : base.socials,
     adminHash: typeof parsed.adminHash === 'string' ? parsed.adminHash : null,
     events: Array.isArray(parsed.events) ? parsed.events : []
   };
@@ -112,6 +120,28 @@ function isAdmin(req) {
   cleanSessions();
   const token = String(req.headers['x-fa-admin'] || '');
   return Boolean(token && sessions.get(token) > Date.now());
+}
+
+function safeSocialUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : 'https://' + raw;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    return parsed.toString().slice(0, 2000);
+  } catch (error) {
+    return '';
+  }
+}
+
+function normalizeSocial(s) {
+  return {
+    id: String(s.id || crypto.randomUUID()),
+    name: String(s.name || 'Réseau social').trim().slice(0, 60) || 'Réseau social',
+    url: safeSocialUrl(s.url),
+    published: s.published !== false
+  };
 }
 
 function normalizeProject(p) {
@@ -263,6 +293,20 @@ const server = http.createServer(async (req, res) => {
   try {
     if (pathname === '/api/health' && req.method === 'GET') {
       return sendJson(res, 200, { ok: true, service: 'fa-design', date: new Date().toISOString() });
+    }
+
+    if (pathname === '/api/socials' && req.method === 'GET') {
+      const admin = isAdmin(req);
+      return sendJson(res, 200, admin ? data.socials : data.socials.filter((s) => s.published));
+    }
+
+    if (pathname === '/api/socials' && req.method === 'PUT') {
+      if (!isAdmin(req)) return sendJson(res, 401, { error: 'Non autorisé.' });
+      const body = await readBody(req);
+      if (!Array.isArray(body.socials)) return sendJson(res, 400, { error: 'Liste de liens attendue.' });
+      data.socials = body.socials.slice(0, 60).map(normalizeSocial);
+      await persistData();
+      return sendJson(res, 200, { ok: true, count: data.socials.length });
     }
 
     if (pathname === '/api/projects' && req.method === 'GET') {
